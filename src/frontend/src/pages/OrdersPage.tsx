@@ -79,6 +79,29 @@ function OrderProduct({ productId }: { productId: string }) {
   );
 }
 
+const PAYMENT_METHOD_CONFIG: Record<
+  string,
+  { label: string; bg: string; color: string }
+> = {
+  card: { label: "Card", bg: "#2563EB", color: "#fff" },
+  paypal: { label: "PayPal", bg: "#003087", color: "#fff" },
+  googlepay: { label: "Google Pay", bg: "#34A853", color: "#fff" },
+  applepay: { label: "Apple Pay", bg: "#1c1c1e", color: "#fff" },
+};
+
+function PaymentMethodBadge({ method }: { method?: string }) {
+  const key = (method ?? "card").toLowerCase();
+  const config = PAYMENT_METHOD_CONFIG[key] ?? PAYMENT_METHOD_CONFIG.card;
+  return (
+    <span
+      className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold"
+      style={{ background: config.bg, color: config.color }}
+    >
+      {config.label}
+    </span>
+  );
+}
+
 function OrderCard({ order, index }: { order: Order; index: number }) {
   const date = new Date(Number(order.createdAt) / 1_000_000).toLocaleDateString(
     "en-US",
@@ -89,6 +112,7 @@ function OrderCard({ order, index }: { order: Order; index: number }) {
     },
   );
   const total = (Number(order.totalCents) / 100).toFixed(2);
+  const paymentMethod = (order as any).paymentMethod as string | undefined;
 
   const statusColor: Record<Variant_pending_paid_failed, string> = {
     [Variant_pending_paid_failed.paid]: "oklch(0.7 0.2 145)",
@@ -114,6 +138,7 @@ function OrderCard({ order, index }: { order: Order; index: number }) {
             >
               {order.status}
             </Badge>
+            <PaymentMethodBadge method={paymentMethod} />
           </div>
           <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground">
             <Calendar className="h-3 w-3" />

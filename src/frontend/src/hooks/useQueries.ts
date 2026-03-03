@@ -338,6 +338,72 @@ export function useCreateBlogPost() {
   });
 }
 
+// ── Payment Gateways ────────────────────────────────────────────
+
+export function useGetEnabledGateways() {
+  const { actor, isFetching } = useActor();
+  return useQuery<string[]>({
+    queryKey: ["enabledGateways"],
+    queryFn: async () => {
+      if (!actor) return ["card", "paypal", "googlepay", "applepay"];
+      try {
+        return await (actor as any).getEnabledGateways();
+      } catch {
+        return ["card", "paypal", "googlepay", "applepay"];
+      }
+    },
+    enabled: !!actor && !isFetching,
+  });
+}
+
+export function useSetEnabledGateways() {
+  const { actor } = useActor();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (gateways: string[]) => {
+      if (!actor) throw new Error("Actor not available");
+      return (actor as any).setEnabledGateways(gateways);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["enabledGateways"] });
+    },
+  });
+}
+
+export function useGetAllOrders() {
+  const { actor, isFetching } = useActor();
+  return useQuery({
+    queryKey: ["allOrders"],
+    queryFn: async () => {
+      if (!actor) return [];
+      return (actor as any).getAllOrders();
+    },
+    enabled: !!actor && !isFetching,
+  });
+}
+
+export function useCreatePayPalCheckoutSession() {
+  const { actor } = useActor();
+
+  return useMutation({
+    mutationFn: async (items: ShoppingItem[]): Promise<CheckoutSession> => {
+      if (!actor) throw new Error("Actor not available");
+      const baseUrl = `${window.location.protocol}//${window.location.host}`;
+      const successUrl = `${baseUrl}/payment-success`;
+      const cancelUrl = `${baseUrl}/payment-failure`;
+      const result = await (actor as any).createPayPalCheckoutSession(
+        items,
+        successUrl,
+        cancelUrl,
+      );
+      const session = JSON.parse(result) as CheckoutSession;
+      if (!session?.url) throw new Error("PayPal session missing url");
+      return session;
+    },
+  });
+}
+
 // ── Stripe Config ────────────────────────────────────────────────
 
 export function useIsStripeConfigured() {

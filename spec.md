@@ -1,54 +1,46 @@
 # DigiTech
 
 ## Current State
-New project. No existing backend or frontend code.
+DigiTech is a digital product marketplace. It has:
+- Stripe-based checkout (createCheckoutSession, getStripeSessionStatus, setStripeConfiguration)
+- Product catalog, cart, orders, blog, seller dashboard, buyer orders
+- Authorization (admin/user/guest roles) and blob storage
+- CheckoutPage using Stripe redirect-based checkout
+- PaymentSuccessPage and PaymentFailurePage
+- ProfilePage with Stripe configuration UI for admins
 
 ## Requested Changes (Diff)
 
 ### Add
-- Digital product marketplace where sellers can upload and sell digital products
-- Product types supported: audio files, ebooks, PDFs, music, videos, photos, blogs, and other digital files
-- Product listings with title, description, price, category, and file upload
-- Shopping cart functionality (add to cart, remove, view cart)
-- Checkout and purchase flow integrated with Stripe global payment gateway
-- User authentication (buyers and sellers)
-- Seller dashboard to manage their products (upload, edit, delete)
-- Buyer dashboard to view purchased/downloaded products
-- Product detail pages with buy/add-to-cart buttons
-- Product catalog/browse page with category filters and search
-- Blog section where blog posts can be listed and read
-- AI-powered product recommendation section (featured/recommended products based on category browsing)
-- File delivery: after purchase, buyer can download the digital product
-- Admin/seller can set product metadata: title, description, price, category, thumbnail image
+- **Multi-gateway checkout selector** on CheckoutPage: user can choose between Stripe (card/Apple Pay/Google Pay via Stripe Payment Request API), PayPal, and a "Pay Later / Invoice" option
+- **PayPal checkout flow**: redirect to PayPal-hosted checkout via Stripe's PayPal integration (since Stripe supports PayPal as a payment method in checkout sessions) -- shown as a dedicated PayPal button
+- **Google Pay / Apple Pay** buttons rendered via Stripe Payment Request Button (Stripe.js) on the checkout page
+- **Transaction history page** (`/transactions`) listing all orders with payment method label, status badge, amount, and date
+- **Payment method badge** on orders: each order shows which payment gateway was used (Stripe Card, Google Pay, Apple Pay, PayPal)
+- **Backend**: Add `paymentMethod` field to Order type (e.g. "stripe", "paypal", "googlepay", "applepay", "card")
+- **Backend**: Add `createPayPalCheckoutSession` function that creates a Stripe Checkout session with PayPal payment method
+- **Backend**: Update `createOrder` to accept `paymentMethod` parameter
+- **Admin**: Payment gateway configuration panel on ProfilePage -- configure which gateways are enabled (Stripe card, PayPal, Google Pay, Apple Pay)
+- **Gateway settings stored** in backend: `enabledGateways` list and `paypalClientId` (optional)
+- **TransactionsPage**: Full transaction log, filterable by payment method and status
 
 ### Modify
-- N/A (new project)
+- **CheckoutPage**: Replace single Stripe button with a multi-gateway payment selector panel showing available gateway options as distinct buttons
+- **OrdersPage**: Show payment method badge alongside each order
+- **ProfilePage (admin)**: Extend Stripe config section to include gateway toggles
+- **Order type**: Add `paymentMethod` field
 
 ### Remove
-- N/A (new project)
+- Nothing removed; all existing Stripe flows preserved
 
 ## Implementation Plan
-1. Backend (Motoko):
-   - User profiles (seller/buyer roles)
-   - Product data model: id, title, description, price, category, fileId (blob), thumbnailId (blob), sellerId, createdAt
-   - Cart model: userId -> list of productIds + quantities
-   - Order model: id, buyerId, items, totalPrice, status, createdAt
-   - Blog post model: id, title, content, authorId, createdAt
-   - CRUD for products (sellers only)
-   - CRUD for blog posts
-   - Cart operations: add, remove, get
-   - Order creation and retrieval
-   - Stripe payment integration
-   - File access control: only buyers of a product can download it
-
-2. Frontend:
-   - Landing/home page with hero, featured products, categories
-   - Product catalog page with search and category filter
-   - Product detail page with buy now / add to cart
-   - Shopping cart sidebar/page
-   - Checkout page (Stripe)
-   - Seller dashboard: upload product, manage listings
-   - Buyer dashboard: purchased products, download links
-   - Blog listing and blog post detail pages
-   - Auth pages (login/signup)
-   - Navigation with cart icon and user menu
+1. Update backend `Order` type to include `paymentMethod: Text` field
+2. Add `createPayPalCheckoutSession` backend function (Stripe checkout with PayPal method)
+3. Add `getEnabledGateways` and `setEnabledGateways` backend functions
+4. Update `createOrder` to accept `paymentMethod` parameter
+5. Regenerate backend.d.ts
+6. Build new CheckoutPage with multi-gateway selector (Stripe Card, Google Pay/Apple Pay via Stripe, PayPal)
+7. Build TransactionsPage (`/transactions`) with filtering and status badges
+8. Update OrdersPage to show payment method badges
+9. Add route for `/transactions` in App.tsx
+10. Update ProfilePage admin section with gateway enable/disable toggles

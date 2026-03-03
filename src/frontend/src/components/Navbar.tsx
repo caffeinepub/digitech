@@ -9,6 +9,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
+  ArrowUpDown,
   BookOpen,
   ChevronDown,
   LayoutDashboard,
@@ -34,6 +35,7 @@ export default function Navbar() {
   const cartCount = cart?.products?.length ?? 0;
   const isSeller =
     profile?.role === UserRole.admin || profile?.role === UserRole.user;
+  const isAdmin = profile?.role === UserRole.admin;
 
   const handleLogout = async () => {
     await clear();
@@ -152,6 +154,18 @@ export default function Navbar() {
                     >
                       <LayoutDashboard className="h-4 w-4" />
                       Seller Dashboard
+                    </Link>
+                  </DropdownMenuItem>
+                )}
+                {isAdmin && (
+                  <DropdownMenuItem asChild>
+                    <Link
+                      to="/transactions"
+                      data-ocid="nav.transactions.link"
+                      className="flex items-center gap-2 cursor-pointer"
+                    >
+                      <ArrowUpDown className="h-4 w-4" />
+                      Transactions
                     </Link>
                   </DropdownMenuItem>
                 )}

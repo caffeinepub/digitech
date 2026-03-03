@@ -9,16 +9,27 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import { Link } from "@tanstack/react-router";
-import { Loader2, Save, Shield, ShoppingBag, User } from "lucide-react";
+import {
+  CreditCard,
+  Loader2,
+  Save,
+  Shield,
+  ShoppingBag,
+  User,
+  Wallet,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { UserRole } from "../backend";
 import { useInternetIdentity } from "../hooks/useInternetIdentity";
 import {
   useGetCallerUserProfile,
+  useGetEnabledGateways,
   useIsStripeConfigured,
   useSaveCallerUserProfile,
+  useSetEnabledGateways,
   useSetStripeConfiguration,
 } from "../hooks/useQueries";
 
@@ -30,6 +41,8 @@ export default function ProfilePage() {
   const saveProfile = useSaveCallerUserProfile();
   const { data: stripeConfigured } = useIsStripeConfigured();
   const setStripeConfig = useSetStripeConfiguration();
+  const { data: enabledGateways } = useGetEnabledGateways();
+  const setEnabledGateways = useSetEnabledGateways();
 
   const [name, setName] = useState("");
   const [role, setRole] = useState<UserRole>(UserRole.user);
@@ -41,12 +54,49 @@ export default function ProfilePage() {
   );
   const [stripeOpen, setStripeOpen] = useState(false);
 
+  // Gateway toggles
+  const [gatewayCard, setGatewayCard] = useState(true);
+  const [gatewayPaypal, setGatewayPaypal] = useState(true);
+  const [gatewayGooglepay, setGatewayGooglepay] = useState(true);
+  const [gatewayApplepay, setGatewayApplepay] = useState(true);
+  const [gatewaySaving, setGatewaySaving] = useState(false);
+
   useEffect(() => {
     if (profile) {
       setName(profile.name);
       setRole(profile.role);
     }
   }, [profile]);
+
+  useEffect(() => {
+    if (enabledGateways) {
+      setGatewayCard(enabledGateways.includes("card"));
+      setGatewayPaypal(enabledGateways.includes("paypal"));
+      setGatewayGooglepay(enabledGateways.includes("googlepay"));
+      setGatewayApplepay(enabledGateways.includes("applepay"));
+    }
+  }, [enabledGateways]);
+
+  const handleGatewaySave = async () => {
+    const selected: string[] = [];
+    if (gatewayCard) selected.push("card");
+    if (gatewayPaypal) selected.push("paypal");
+    if (gatewayGooglepay) selected.push("googlepay");
+    if (gatewayApplepay) selected.push("applepay");
+    if (selected.length === 0) {
+      toast.error("Please enable at least one payment gateway");
+      return;
+    }
+    setGatewaySaving(true);
+    try {
+      await setEnabledGateways.mutateAsync(selected);
+      toast.success("Payment gateways updated!");
+    } catch {
+      toast.error("Failed to update payment gateways");
+    } finally {
+      setGatewaySaving(false);
+    }
+  };
 
   if (!isAuthenticated) {
     return (
@@ -322,6 +372,130 @@ export default function ProfilePage() {
                     : "Configure Stripe"}
                 </Button>
               )}
+            </div>
+          )}
+
+          {/* Payment Gateways (for admins) */}
+          {isSeller && (
+            <div className="card-glass rounded-xl p-6">
+              <div className="flex items-center gap-3 mb-5">
+                <div className="p-1.5 rounded-lg bg-primary/10">
+                  <Wallet className="h-4 w-4 text-primary" />
+                </div>
+                <div>
+                  <h3 className="font-display font-semibold">
+                    Payment Gateways
+                  </h3>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Choose which payment methods to offer at checkout
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                {/* Card */}
+                <div className="flex items-center justify-between py-3 border-b border-border">
+                  <div className="flex items-center gap-3">
+                    <CreditCard className="h-4 w-4 text-primary" />
+                    <div>
+                      <p className="text-sm font-medium">Credit / Debit Card</p>
+                      <p className="text-xs text-muted-foreground">
+                        Visa, Mastercard, Amex — via Stripe
+                      </p>
+                    </div>
+                  </div>
+                  <Switch
+                    data-ocid="profile.gateway.card.switch"
+                    checked={gatewayCard}
+                    onCheckedChange={setGatewayCard}
+                  />
+                </div>
+
+                {/* PayPal */}
+                <div className="flex items-center justify-between py-3 border-b border-border">
+                  <div className="flex items-center gap-3">
+                    <span className="text-sm font-bold">
+                      <span style={{ color: "#003087" }}>Pay</span>
+                      <span style={{ color: "#009CDE" }}>Pal</span>
+                    </span>
+                    <div>
+                      <p className="text-sm font-medium">PayPal</p>
+                      <p className="text-xs text-muted-foreground">
+                        PayPal checkout — requires Stripe PayPal integration
+                      </p>
+                    </div>
+                  </div>
+                  <Switch
+                    data-ocid="profile.gateway.paypal.switch"
+                    checked={gatewayPaypal}
+                    onCheckedChange={setGatewayPaypal}
+                  />
+                </div>
+
+                {/* Google Pay */}
+                <div className="flex items-center justify-between py-3 border-b border-border">
+                  <div className="flex items-center gap-3">
+                    <span className="text-sm font-bold">
+                      <span style={{ color: "#4285F4" }}>G</span>
+                      <span style={{ color: "#EA4335" }}>o</span>
+                      <span style={{ color: "#FBBC05" }}>o</span>
+                      <span style={{ color: "#4285F4" }}>g</span>
+                      <span style={{ color: "#34A853" }}>l</span>
+                      <span style={{ color: "#EA4335" }}>e</span>
+                    </span>
+                    <div>
+                      <p className="text-sm font-medium">Google Pay</p>
+                      <p className="text-xs text-muted-foreground">
+                        Handled automatically by Stripe
+                      </p>
+                    </div>
+                  </div>
+                  <Switch
+                    data-ocid="profile.gateway.googlepay.switch"
+                    checked={gatewayGooglepay}
+                    onCheckedChange={setGatewayGooglepay}
+                  />
+                </div>
+
+                {/* Apple Pay */}
+                <div className="flex items-center justify-between py-3">
+                  <div className="flex items-center gap-3">
+                    <span className="text-sm">🍎</span>
+                    <div>
+                      <p className="text-sm font-medium">Apple Pay</p>
+                      <p className="text-xs text-muted-foreground">
+                        Handled automatically by Stripe
+                      </p>
+                    </div>
+                  </div>
+                  <Switch
+                    data-ocid="profile.gateway.applepay.switch"
+                    checked={gatewayApplepay}
+                    onCheckedChange={setGatewayApplepay}
+                  />
+                </div>
+              </div>
+
+              <div className="mt-4 p-3 rounded-lg bg-secondary/30 text-xs text-muted-foreground">
+                Google Pay and Apple Pay are handled automatically by Stripe
+                when enabled. Availability depends on buyer's browser and
+                device.
+              </div>
+
+              <Button
+                data-ocid="profile.gateways.save.submit_button"
+                onClick={handleGatewaySave}
+                disabled={gatewaySaving}
+                className="w-full mt-4 bg-primary text-primary-foreground hover:bg-primary/90"
+              >
+                {gatewaySaving ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Saving…
+                  </>
+                ) : (
+                  "Save Gateway Settings"
+                )}
+              </Button>
             </div>
           )}
         </div>

@@ -21,6 +21,7 @@ import PaymentSuccessPage from "./pages/PaymentSuccessPage";
 import ProductDetailPage from "./pages/ProductDetailPage";
 import ProfilePage from "./pages/ProfilePage";
 import SellerDashboardPage from "./pages/SellerDashboardPage";
+import TransactionsPage from "./pages/TransactionsPage";
 
 // ── Routes ─────────────────────────────────────────────────────
 const rootRoute = createRootRoute({
@@ -116,6 +117,12 @@ const profileRoute = createRoute({
   component: ProfilePage,
 });
 
+const transactionsRoute = createRoute({
+  getParentRoute: () => layoutRoute,
+  path: "/transactions",
+  component: TransactionsPage,
+});
+
 const routeTree = rootRoute.addChildren([
   layoutRoute.addChildren([
     homeRoute,
@@ -130,6 +137,7 @@ const routeTree = rootRoute.addChildren([
     blogRoute,
     blogPostRoute,
     profileRoute,
+    transactionsRoute,
   ]),
 ]);
 
